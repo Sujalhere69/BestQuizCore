@@ -8,6 +8,7 @@ import java.util.List;
 @Repository
 public interface CandidateQuizAttemptRepository extends JpaRepository<CandidateQuizAttempt,Long> {
     List<CandidateQuizAttempt> findByCandidateCandidateId(Long candidateId);
+    int countByAssignment_Id(Long assignmentId);
 }
 
 //hereee doneee

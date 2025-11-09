@@ -12,7 +12,6 @@ public class OptionMapper {
         dto.setOptionId(option.getOptionId());
         dto.setLabel(option.getLabel());
         dto.setText(option.getText());
-        dto.setCorrect(option.isCorrect());
         return dto;
     }
 
@@ -22,7 +21,6 @@ public class OptionMapper {
         option.setOptionId(dto.getOptionId());
         option.setLabel(dto.getLabel());
         option.setText(dto.getText());
-        option.setCorrect(dto.isCorrect());
         return option;
     }
 }

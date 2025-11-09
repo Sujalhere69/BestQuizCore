@@ -22,5 +22,13 @@ public class CandidateQuestionAssignment {
     @ManyToOne
     private Question question;
 
+    // in CandidateQuestionAssignment.java
+    @ManyToOne
+    @JoinColumn(name = "attempt_id")
+    private CandidateQuizAttempt attempt;
+
+    @Column(name = "order_no")
+    private Integer orderNo;
+
     // You can add fields like answer, score, timeTaken if needed later
 }

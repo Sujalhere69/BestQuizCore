@@ -1,7 +1,12 @@
 package com.example.bestquizcore.mapper;
 
 import com.example.bestquizcore.dto.QuizDTO;
+import com.example.bestquizcore.dto.QuizDetailDTO;
+import com.example.bestquizcore.dto.SectionDetailDTO;
 import com.example.bestquizcore.entity.Quiz;
+
+import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,5 +27,6 @@ public class QuizMapper {
         quiz.setTitle(dto.getTitle());
         return quiz;
     }
+
 }
 

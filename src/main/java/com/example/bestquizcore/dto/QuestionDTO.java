@@ -17,5 +17,6 @@ public class QuestionDTO {
     private String difficultyLevel;
     private Integer marks;
     private List<OptionDTO> options;
+    private Long sectionId;
 }
 

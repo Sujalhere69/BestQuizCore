@@ -9,6 +9,7 @@ import java.util.List;
 @Setter
 @Data
 public class QuizSubmissionDTO {
+    private Long attemptId;
     private Long candidateId;
     private Long quizId;
     private List<AnswerDTO> answers;

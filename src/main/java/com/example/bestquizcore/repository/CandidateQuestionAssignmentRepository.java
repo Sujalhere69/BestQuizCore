@@ -9,7 +9,7 @@ import java.util.List;
 public interface CandidateQuestionAssignmentRepository extends JpaRepository<CandidateQuestionAssignment, Long> {
     List<CandidateQuestionAssignment> findByCandidateCandidateId(Long candidateId);
     List<CandidateQuestionAssignment> findByCandidateCandidateIdAndSectionSectionId(Long candidateId, Long sectionId);
-
+    List<CandidateQuestionAssignment> findAllByAttempt_AttemptId(Long attemptId);
     boolean existsByCandidateAndSectionAndQuestion(Candidate candidate, QuizSection section, Question question);
 
 }

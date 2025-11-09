@@ -3,9 +3,6 @@ package com.example.bestquizcore.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 @Entity
 @Table(name = "candidates")
@@ -27,12 +24,5 @@ public class Candidate {
     @JoinColumn(name = "domain_id", nullable = false)
     private Domain domain;
 
-    @ManyToMany
-    @JoinTable(
-            name = "candidate_quiz_sections",
-            joinColumns = @JoinColumn(name = "candidate_id"),
-            inverseJoinColumns = @JoinColumn(name = "section_id")
-    )
-    private Set<QuizSection> assignedSections = new HashSet<>();
+    // Sections are now managed through composite assignments
 }
-

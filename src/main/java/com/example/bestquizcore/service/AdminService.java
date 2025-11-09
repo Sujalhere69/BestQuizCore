@@ -4,13 +4,11 @@ import com.example.bestquizcore.dto.*;
 import com.example.bestquizcore.entity.*;
 import com.example.bestquizcore.mapper.*;
 import com.example.bestquizcore.repository.*;
-import com.example.bestquizcore.service.CandidateService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
+import com.example.bestquizcore.dto.QuizDetailDTO;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -120,6 +118,47 @@ public class AdminService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Get all questions with a specific difficulty level across all sections
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions with the specified difficulty level
+     */
+    public List<QuestionDTO> getQuestionsByDifficulty(String difficultyLevel) {
+        DifficultyLevel level = DifficultyLevel.valueOf(difficultyLevel.toUpperCase());
+        return questionRepository.findByDifficultyLevel(level)
+                .stream()
+                .map(questionMapper::toQuestionDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get questions with a specific difficulty level from a section
+     * @param sectionId The ID of the section
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions in the section with the specified difficulty level
+     */
+    public List<QuestionDTO> getQuestionsBySectionAndDifficulty(Long sectionId, String difficultyLevel) {
+        DifficultyLevel level = DifficultyLevel.valueOf(difficultyLevel.toUpperCase());
+        return questionRepository.findBySectionSectionIdAndDifficultyLevel(sectionId, level)
+                .stream()
+                .map(questionMapper::toQuestionDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get questions with a specific difficulty level from a quiz
+     * @param quizId The ID of the quiz
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions in the quiz with the specified difficulty level
+     */
+    public List<QuestionDTO> getQuestionsByQuizAndDifficulty(Long quizId, String difficultyLevel) {
+        DifficultyLevel level = DifficultyLevel.valueOf(difficultyLevel.toUpperCase());
+        return questionRepository.findBySectionQuizQuizIdAndDifficultyLevel(quizId, level)
+                .stream()
+                .map(questionMapper::toQuestionDTO)
+                .collect(Collectors.toList());
+    }
+
     // OPTION
     public List<OptionDTO> createOptionsBatch(Long questionId, List<OptionDTO> optionDTOList) {
         Question question = questionRepository.findById(questionId)
@@ -188,40 +227,5 @@ public class AdminService {
 
     }
 
-    public void assignQuizToCandidate(Long candidateId , Long quizId){
-        Candidate candidate = candidateRepository.findById(candidateId)
-                .orElseThrow(()-> new IllegalArgumentException("Candidate Not Found"));
-        Quiz quiz = quizRepository.findById(quizId)
-                .orElseThrow(()-> new IllegalArgumentException("Quiz Not Found"));
-
-
-        CandidateQuizAttempt attempt = new CandidateQuizAttempt();
-        attempt.setCandidate(candidate);
-        attempt.setQuiz(quiz);
-        CandidateQuizAttempt savedAttempt = candidateQuizAttemptRepository.save(attempt);
-        candidateQuizAttemptRepository.save(savedAttempt);
-
-        List<QuizSection> sections = quiz.getSections();
-        candidate.getAssignedSections().addAll(sections);
-        candidateRepository.save(candidate);
-    }
-
-    public List<QuestionDTO> getAllQuestionsForCandidate(Long candidateId) {
-        Candidate candidate = candidateRepository.findById(candidateId)
-                .orElseThrow(()-> new IllegalArgumentException("Candidate Not Found"));
-
-        //get section id's ssigned to candidate
-        Set<Long> assignedSectionIds = candidate.getAssignedSections()
-                .stream()
-                .map(QuizSection::getSectionId)
-                .collect(Collectors.toSet());
-
-
-        List<Question> questions = questionRepository.findBySectionSectionIdIn(assignedSectionIds);
-
-        //        converting to dto
-        return questions.stream()
-                .map(questionMapper::toQuestionDTO)
-                .collect(Collectors.toList());
-    }
 }
+

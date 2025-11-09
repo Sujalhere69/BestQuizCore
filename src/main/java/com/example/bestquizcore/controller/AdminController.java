@@ -1,12 +1,15 @@
 package com.example.bestquizcore.controller;
 
 import com.example.bestquizcore.dto.*;
+import com.example.bestquizcore.entity.AssignmentStatus;
 import com.example.bestquizcore.service.AdminService;
-import com.example.bestquizcore.service.CandidateQuestionAssignmentService;
 import com.example.bestquizcore.service.CandidateService;
+import com.example.bestquizcore.service.CompositeAssignmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.constraints.Pattern;
 import java.util.List;
 
 @RestController
@@ -16,7 +19,7 @@ public class AdminController {
 
     private final AdminService adminService;
     private final CandidateService candidateService;
-    private final CandidateQuestionAssignmentService candidateQuestionAssignmentService;
+    private final CompositeAssignmentService compositeAssignmentService;
 
     // DOMAIN
     @PostMapping("/domains")
@@ -62,6 +65,43 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getQuestionsBySection(sectionId));
     }
 
+    /**
+     * Get all questions by difficulty level
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions with the specified difficulty level
+     */
+    @GetMapping("/questions/difficulty/{difficultyLevel}")
+    public ResponseEntity<List<QuestionDTO>> getQuestionsByDifficulty(
+            @PathVariable @Pattern(regexp = "(?i)(EASY|MEDIUM|HARD)", message = "Difficulty level must be EASY, MEDIUM, or HARD") String difficultyLevel) {
+        return ResponseEntity.ok(adminService.getQuestionsByDifficulty(difficultyLevel));
+    }
+
+    /**
+     * Get questions by section and difficulty level
+     * @param sectionId The ID of the section
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions in the section with the specified difficulty level
+     */
+    @GetMapping("/sections/{sectionId}/questions/difficulty/{difficultyLevel}")
+    public ResponseEntity<List<QuestionDTO>> getQuestionsBySectionAndDifficulty(
+            @PathVariable Long sectionId,
+            @PathVariable @Pattern(regexp = "(?i)(EASY|MEDIUM|HARD)", message = "Difficulty level must be EASY, MEDIUM, or HARD") String difficultyLevel) {
+        return ResponseEntity.ok(adminService.getQuestionsBySectionAndDifficulty(sectionId, difficultyLevel));
+    }
+
+    /**
+     * Get questions by quiz and difficulty level
+     * @param quizId The ID of the quiz
+     * @param difficultyLevel The difficulty level to filter by (EASY, MEDIUM, HARD)
+     * @return List of questions in the quiz with the specified difficulty level
+     */
+    @GetMapping("/quizzes/{quizId}/questions/difficulty/{difficultyLevel}")
+    public ResponseEntity<List<QuestionDTO>> getQuestionsByQuizAndDifficulty(
+            @PathVariable Long quizId,
+            @PathVariable @Pattern(regexp = "(?i)(EASY|MEDIUM|HARD)", message = "Difficulty level must be EASY, MEDIUM, or HARD") String difficultyLevel) {
+        return ResponseEntity.ok(adminService.getQuestionsByQuizAndDifficulty(quizId, difficultyLevel));
+    }
+
     // OPTION
     @PostMapping("/questions/{questionId}/options")
     public ResponseEntity<List<OptionDTO>> createOptionsBatch(@PathVariable Long questionId, @RequestBody List<OptionDTO> optionDTOs) {
@@ -75,56 +115,33 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getOptionsByQuestion(questionId));
     }
 
-    // CANDIDATE SECTION ASSIGNMENT
-    @PostMapping("/candidates/{candidateId}/assignSection/{sectionId}")
-    public ResponseEntity<Void> assignSectionToCandidate(
-            @PathVariable Long candidateId,
-            @PathVariable Long sectionId) {
-        candidateService.assignSectionToCandidate(candidateId, sectionId);
-        return ResponseEntity.ok().build();
-    }
 
-    // CANDIDATE
+    // CANDIDATE MANAGEMENT
     @PostMapping("/candidates")
     public ResponseEntity<CandidateDTO> createCandidate(@RequestBody CandidateDTO candidateDTO) {
         return ResponseEntity.ok(candidateService.saveCandidate(candidateDTO));
     }
 
-    @GetMapping("/candidates/{id}")
-    public ResponseEntity<CandidateDTO> getCandidate(@PathVariable Long id) {
-        return ResponseEntity.ok(candidateService.getCandidateDtoById(id));
-    }
-
-
-//    @PostMapping("/candidates/{candidateId}/assign-section")
-//    public ResponseEntity<Void> assignQuestionsToCandidate(
-//            @PathVariable Long candidateId,
-//            @RequestBody SectionAssignmentDTO assignmentDTO) {
-//        candidateQuestionAssignmentService.assignSpecificQuestionsToCandidate(
-//                candidateId,
-//                assignmentDTO.getSectionId(),
-//                assignmentDTO.getQuestionIds());
-//        return ResponseEntity.ok().build();
-//    }
-
-    @PostMapping("/candidate/{candidateId}/quizzes/{quizId}/assign")
-    public ResponseEntity<String> assignQuizToCandidate(
+    // COMPOSITE ASSIGNMENT MANAGEMENT (Admin only)
+    @PostMapping("/candidates/{candidateId}/composite-assignments")
+    public ResponseEntity<CompositeAssignmentResponseDTO> createCompositeAssignment(
             @PathVariable Long candidateId,
-            @PathVariable Long quizId
-    ){
-        adminService.assignQuizToCandidate(candidateId , quizId);
-        return ResponseEntity.ok("Quiz Assigned Successfully");
+            @RequestBody CompositeAssignmentRequestDTO body
+    ) {
+        return ResponseEntity.ok(compositeAssignmentService.assign(candidateId, body));
+    }
+    
+    // View all composite assignments for a candidate (Admin view)
+    @GetMapping("/candidates/{candidateId}/composite-assignments")
+    public ResponseEntity<List<CompositeAssignmentResponseDTO>> listCompositeAssignments(
+            @PathVariable Long candidateId,
+            @RequestParam(name = "status", required = false) AssignmentStatus status
+    ) {
+        return ResponseEntity.ok(compositeAssignmentService.list(candidateId, status));
     }
 
-    @GetMapping("/candidates/{candidateId}/assigned-questions")
-    public ResponseEntity<List<QuestionDTO>> getAssignedQuestions(@PathVariable Long candidateId){
-     List<QuestionDTO> assignedQuestions = adminService.getAllQuestionsForCandidate(candidateId);
-     return  ResponseEntity.ok(assignedQuestions);
-    }
-
-    @PostMapping("/quizzes/submit")
-    public ResponseEntity<QuizResultDTO> submitQuizAnswers(@RequestBody QuizSubmissionDTO submissionDTO) {
-        QuizResultDTO result = adminService.submitQuiz(submissionDTO);
-        return ResponseEntity.ok(result);
-    }
+    /**
+     * Get all candidates with their domain information
+     * @return List of all candidates with their domain details
+     */
 }

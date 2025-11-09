@@ -2,25 +2,20 @@ package com.example.bestquizcore.mapper;
 
 import com.example.bestquizcore.dto.*;
 import com.example.bestquizcore.entity.*;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import java.util.stream.Collectors;
 
 @Component
 public class CandidateMapper {
     public CandidateDTO toCandidateDTO(Candidate candidate) {
-        CandidateDTO dto = new CandidateDTO();
-        dto.setCandidateId(candidate.getCandidateId());
-        dto.setName(candidate.getName());
-        dto.setDomain(toDomainDTO(candidate.getDomain()));
-
-        if(candidate.getAssignedSections() != null) {
-            dto.setAssignedSections(candidate.getAssignedSections().stream()
-                    .map(this::toQuizSectionDTO)
-                    .collect(Collectors.toSet()));
+        if (candidate == null) {
+            return null;
         }
-        return dto;
+        return CandidateDTO.builder()
+                .candidateId(candidate.getCandidateId())
+                .name(candidate.getName())
+                .domain(toDomainDTO(candidate.getDomain()))
+                .build();
     }
     public DomainDTO toDomainDTO(Domain domain){
         if(domain==null) return null;
@@ -57,7 +52,7 @@ public class CandidateMapper {
         OptionDTO dto = new OptionDTO();
         dto.setOptionId(option.getOptionId());
         dto.setLabel(option.getLabel());
-        dto.setCorrect(option.isCorrect());
+//        dto.setCorrect(option.isCorrect());
         dto.setText(option.getText());
         return dto;
     }
@@ -66,19 +61,11 @@ public class CandidateMapper {
         if (candidateDTO == null) {
             return null;
         }
-        Candidate candidate = new Candidate();
-        candidate.setCandidateId(candidateDTO.getCandidateId());
-        candidate.setName(candidateDTO.getName());
-
-        candidate.setDomain(toDomainEntity(candidateDTO.getDomain()));
-
-        if (candidateDTO.getAssignedSections() != null) {
-            Set<QuizSection> sections = candidateDTO.getAssignedSections().stream()
-                    .map(this::toQuizSectionEntity)
-                    .collect(Collectors.toSet());
-            candidate.setAssignedSections(sections);
-        }
-        return candidate;
+        return Candidate.builder()
+                .candidateId(candidateDTO.getCandidateId())
+                .name(candidateDTO.getName())
+                .domain(toDomainEntity(candidateDTO.getDomain()))
+                .build();
     }
 
     private Domain toDomainEntity(DomainDTO domainDTO) {
@@ -89,12 +76,4 @@ public class CandidateMapper {
         return domain;
     }
 
-    private QuizSection toQuizSectionEntity(QuizSectionDTO dto) {
-        if (dto == null) return null;
-        QuizSection section = new QuizSection();
-        section.setSectionId(dto.getSectionId());
-        section.setName(dto.getName());
-        // optionally convert difficultyLevel string to enum if needed
-        return section;
-    }
 }
