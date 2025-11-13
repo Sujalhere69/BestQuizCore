@@ -9,4 +9,7 @@ public interface CompositeAssignmentItemRepository extends JpaRepository<Composi
 
     // Load all items (quiz/section/question picks) for a composite assignment.
     List<CompositeAssignmentItem> findAllByComposite_Id(Long compositeId);
+    
+    // Delete all items for a composite assignment
+    void deleteAllByComposite_Id(Long compositeId);
 }

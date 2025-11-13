@@ -209,6 +209,73 @@ public class CompositeAssignmentServiceImpl implements CompositeAssignmentServic
     }
 
     @Override
+    @Transactional
+    public BulkAssignmentResponseDTO bulkAssign(BulkAssignmentRequestDTO bulkRequest) {
+        if (bulkRequest.getCandidateIds() == null || bulkRequest.getCandidateIds().isEmpty()) {
+            throw new IllegalArgumentException("At least one candidate ID is required");
+        }
+        
+        if (bulkRequest.getDomainId() == null) {
+            throw new IllegalArgumentException("Domain ID is required");
+        }
+
+        BulkAssignmentResponseDTO.BulkAssignmentResponseDTOBuilder responseBuilder = BulkAssignmentResponseDTO.builder()
+                .totalAssignments(bulkRequest.getCandidateIds().size())
+                .successfulAssignments(0)
+                .failedAssignments(0);
+
+        List<BulkAssignmentResponseDTO.AssignmentResult> results = new ArrayList<>();
+
+        // Convert bulk request to individual assignment requests
+        CompositeAssignmentRequestDTO assignmentRequest = CompositeAssignmentRequestDTO.builder()
+                .domainId(bulkRequest.getDomainId())
+                .startAt(bulkRequest.getStartAt())
+                .endAt(bulkRequest.getEndAt())
+                .maxAttempts(bulkRequest.getMaxAttempts())
+                .items(bulkRequest.getItems())
+                .build();
+
+        // Process each candidate
+        for (Long candidateId : bulkRequest.getCandidateIds()) {
+            BulkAssignmentResponseDTO.AssignmentResult.AssignmentResultBuilder resultBuilder = 
+                    BulkAssignmentResponseDTO.AssignmentResult.builder()
+                            .candidateId(candidateId);
+
+            try {
+                // Reuse the existing assign method for each candidate
+                CompositeAssignmentResponseDTO assignment = assign(candidateId, assignmentRequest);
+                
+                results.add(resultBuilder
+                        .success(true)
+                        .message("Assignment created successfully")
+                        .assignmentId(assignment.getId())
+                        .build());
+                
+                responseBuilder.successfulAssignments(responseBuilder.build().getSuccessfulAssignments() + 1);
+            } catch (Exception e) {
+                results.add(resultBuilder
+                        .success(false)
+                        .message("Failed to create assignment: " + e.getMessage())
+                        .build());
+                
+                responseBuilder.failedAssignments(responseBuilder.build().getFailedAssignments() + 1);
+            }
+        }
+
+        return responseBuilder.results(results).build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteAssignment(Long assignmentId) {
+        // First delete all related assignment items
+        itemRepo.deleteAllByComposite_Id(assignmentId);
+        
+        // Then delete the assignment itself
+        compositeRepo.deleteById(assignmentId);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public AssignedQuestionsResponseDTO getAssignedQuestions(Long assignmentId) {
         // 1) Load the composite assignment
